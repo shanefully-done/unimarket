@@ -1,17 +1,17 @@
-# market-prices
+# unimarket
 
 > Unified market data layer for US stocks, Korean stocks (KRX), and cryptocurrencies
 
-![npm version](https://img.shields.io/npm/v/market-prices)
-![license](https://img.shields.io/npm/l/market-prices)
-![node](https://img.shields.io/node/v/market-prices)
+![npm version](https://img.shields.io/npm/v/unimarket)
+![license](https://img.shields.io/npm/l/unimarket)
+![node](https://img.shields.io/node/v/unimarket)
 
 One API to fetch quotes, historical data, and ticker search across US equities, Korean equities, and crypto. Write your code once, switch providers without changing a line.
 
 ## Installation
 
 ```bash
-npm install market-prices
+npm install unimarket
 ```
 
 Requires Node.js 18 or later.
@@ -19,9 +19,9 @@ Requires Node.js 18 or later.
 ## Quick Start
 
 ```typescript
-import { MarketPrices } from 'market-prices'
+import { UniMarket } from 'unimarket'
 
-const mp = new MarketPrices()
+const mp = new UniMarket()
 
 // US stock
 const apple = await mp.quote('AAPL')
@@ -38,14 +38,14 @@ console.log(btc.price) // 143250000 (KRW, via Bithumb)
 
 ## API Reference
 
-### `new MarketPrices(config?)`
+### `new UniMarket(config?)`
 
 Creates a new instance. Accepts an optional configuration object.
 
 ```typescript
-import { MarketPrices } from 'market-prices'
+import { UniMarket } from 'unimarket'
 
-const mp = new MarketPrices({
+const mp = new UniMarket({
   providers: { crypto: 'binance' },
   cache: { type: 'memory', ttl: { quote: 30_000 } },
 })
@@ -181,7 +181,7 @@ Each `HistoryBar`:
 ## Configuration
 
 ```typescript
-const mp = new MarketPrices({
+const mp = new UniMarket({
   providers: {
     usStocks: 'yahoo',
     krStocks: 'yahoo-kr',
@@ -291,7 +291,7 @@ MarketError
 Every error has a `retryable` boolean. Provider errors from network timeouts or rate limits set `retryable: true`. Validation and config errors are never retryable.
 
 ```typescript
-import { MarketPrices, ProviderError, ValidationError } from 'market-prices'
+import { UniMarket, ProviderError, ValidationError } from 'unimarket'
 
 try {
   const quote = await mp.quote('SOL')
@@ -316,7 +316,7 @@ This library uses **unofficial APIs**, most notably Yahoo Finance, which is not 
 By default, the library works in development. In production (`NODE_ENV=production`), it throws a `ConfigError` unless you explicitly acknowledge this risk:
 
 ```typescript
-const mp = new MarketPrices({
+const mp = new UniMarket({
   acknowledgeCommercialRisk: true,
 })
 ```

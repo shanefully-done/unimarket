@@ -1,4 +1,4 @@
-export { MarketPrices } from './core/market-prices.js'
+export { UniMarket } from './core/unimarket.js'
 
 export type {
 	Market,
@@ -13,7 +13,7 @@ export type {
 	TickerMatch,
 	CacheConfig,
 	ProviderConfig,
-	MarketPricesConfig,
+	UniMarketConfig,
 	ProviderRateLimit,
 	ProviderMeta,
 } from './types.js'

@@ -121,7 +121,7 @@ export interface ProviderConfig {
 	fallback?: boolean
 }
 
-export interface MarketPricesConfig {
+export interface UniMarketConfig {
 	providers?: ProviderConfig
 	cache?: CacheConfig | 'memory' | 'none'
 	marketPriority?: Market[]

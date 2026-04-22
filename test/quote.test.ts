@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { MarketPrices } from '../src/core/market-prices.js'
+import { UniMarket } from '../src/core/unimarket.js'
 import type { Quote, HistoryResult, SearchResult } from '../src/types.js'
 import { ConfigError, ValidationError } from '../src/errors.js'
 
@@ -110,7 +110,7 @@ function makeQuote(overrides: Partial<Quote> = {}): Quote {
 	}
 }
 
-describe('MarketPrices', () => {
+describe('UniMarket', () => {
 	let savedEnv: string | undefined
 
 	beforeEach(() => {
@@ -125,7 +125,7 @@ describe('MarketPrices', () => {
 
 	describe('quote', () => {
 		it('fetches US stock quote', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 			const expected = makeQuote()
 			mocks.yahooQuote.mockResolvedValue(expected)
 
@@ -135,7 +135,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('fetches KR stock quote', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 			const expected = makeQuote({
 				symbol: '005930.KS',
 				market: 'stock:KR',
@@ -151,7 +151,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('fetches crypto quote', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 			const expected = makeQuote({
 				symbol: 'BTC',
 				market: 'crypto',
@@ -167,13 +167,13 @@ describe('MarketPrices', () => {
 		})
 
 		it('throws ValidationError for ambiguous ticker without market', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 
 			await expect(mp.quote('SOL')).rejects.toThrow(ValidationError)
 		})
 
 		it('returns cached quote on cache hit', async () => {
-			const mp = new MarketPrices({ cache: 'memory' })
+			const mp = new UniMarket({ cache: 'memory' })
 			const expected = makeQuote()
 			mocks.yahooQuote.mockResolvedValue(expected)
 
@@ -185,7 +185,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('handles failover when first provider fails', async () => {
-			const mp = new MarketPrices({ cache: 'none', providers: { fallback: true } })
+			const mp = new UniMarket({ cache: 'none', providers: { fallback: true } })
 			mocks.bithumbQuote.mockRejectedValue(new Error('Bithumb down'))
 			const binanceResult = makeQuote({
 				symbol: 'BTC',
@@ -199,7 +199,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('uses single provider when failover is disabled', async () => {
-			const mp = new MarketPrices({
+			const mp = new UniMarket({
 				cache: 'none',
 				providers: { fallback: false },
 			})
@@ -212,7 +212,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('resolves SOL as crypto with market option', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 			const cryptoQuote = makeQuote({
 				symbol: 'SOL',
 				market: 'crypto',
@@ -225,7 +225,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('resolves SOL as stock with stock-first priority and market option', async () => {
-			const mp = new MarketPrices({
+			const mp = new UniMarket({
 				cache: 'none',
 				marketPriority: ['stock:US', 'stock:KR', 'crypto'],
 			})
@@ -239,7 +239,7 @@ describe('MarketPrices', () => {
 
 	describe('quotes', () => {
 		it('fetches multiple quotes returning Map', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 			mocks.yahooQuote.mockResolvedValue(makeQuote())
 			mocks.bithumbQuote.mockResolvedValue(
 				makeQuote({ symbol: 'BTC', market: 'crypto', provider: 'bithumb' }),
@@ -252,7 +252,7 @@ describe('MarketPrices', () => {
 		})
 
 		it('isolates individual failures in batch', async () => {
-			const mp = new MarketPrices({
+			const mp = new UniMarket({
 				cache: 'none',
 				providers: { fallback: false },
 			})
@@ -273,7 +273,7 @@ describe('MarketPrices', () => {
 
 	describe('search', () => {
 		it('searches across all providers and deduplicates', async () => {
-			const mp = new MarketPrices({ cache: 'none' })
+			const mp = new UniMarket({ cache: 'none' })
 			const usResult: SearchResult = {
 				symbol: 'AAPL',
 				name: 'Apple Inc.',
@@ -300,7 +300,7 @@ describe('MarketPrices', () => {
 
 	describe('history', () => {
 		it('fetches price history', async () => {
-			const mp = new MarketPrices({
+			const mp = new UniMarket({
 				cache: 'none',
 				providers: { fallback: false },
 			})
@@ -342,25 +342,25 @@ describe('MarketPrices', () => {
 	describe('commercial risk', () => {
 		it('throws ConfigError in production without acknowledgment', () => {
 			process.env.NODE_ENV = 'production'
-			expect(() => new MarketPrices()).toThrow(ConfigError)
+			expect(() => new UniMarket()).toThrow(ConfigError)
 		})
 
 		it('allows production with acknowledgment', () => {
 			process.env.NODE_ENV = 'production'
 			expect(
-				() => new MarketPrices({ acknowledgeCommercialRisk: true }),
+				() => new UniMarket({ acknowledgeCommercialRisk: true }),
 			).not.toThrow()
 		})
 
 		it('allows development without acknowledgment', () => {
 			process.env.NODE_ENV = 'development'
-			expect(() => new MarketPrices()).not.toThrow()
+			expect(() => new UniMarket()).not.toThrow()
 		})
 	})
 
 	describe('resolve', () => {
 		it('detects collision for ambiguous tickers', async () => {
-			const mp = new MarketPrices()
+			const mp = new UniMarket()
 			const result = await mp.resolve('SOL')
 
 			expect(result.hasCollision).toBe(true)
@@ -370,8 +370,8 @@ describe('MarketPrices', () => {
 
 	describe('defaults', () => {
 		it('creates instance with zero config', () => {
-			const mp = new MarketPrices()
-			expect(mp).toBeInstanceOf(MarketPrices)
+			const mp = new UniMarket()
+			expect(mp).toBeInstanceOf(UniMarket)
 		})
 	})
 })

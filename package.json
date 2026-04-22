@@ -1,7 +1,7 @@
 {
-	"name": "market-prices",
+	"name": "unimarket",
 	"version": "0.1.0",
-	"description": "Unified interface for querying market prices across US stocks, Korean stocks (KRX), and cryptocurrencies",
+	"description": "A unified market data layer for stocks and cryptocurrency. Fetch quotes, historical data, and resolve symbols with a single, provider-agnostic API.",
 	"type": "module",
 	"main": "./dist/cjs/index.cjs",
 	"module": "./dist/esm/index.js",

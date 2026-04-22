@@ -4,7 +4,7 @@ import type {
 	HistoryResult,
 	SearchResult,
 	TickerMatch,
-	MarketPricesConfig,
+	UniMarketConfig,
 	ProviderConfig,
 	CacheConfig,
 } from '../types.js'
@@ -37,7 +37,7 @@ interface ResolvedConfig {
 	}
 }
 
-function resolveConfig(config: MarketPricesConfig): ResolvedConfig {
+function resolveConfig(config: UniMarketConfig): ResolvedConfig {
 	const cacheInput = config.cache ?? 'memory'
 	const cacheConfig: CacheConfig | 'memory' | 'none' =
 		typeof cacheInput === 'string' ? cacheInput : cacheInput
@@ -74,13 +74,13 @@ function mergeTickerIntoQuote(ticker: { canonical: string; name: string; nameEn?
 	}
 }
 
-export class MarketPrices {
+export class UniMarket {
 	private config: ResolvedConfig
 	private router: Router
 	private resolver: TickerResolver
 	private cache: Cache
 
-	constructor(config: MarketPricesConfig = {}) {
+	constructor(config: UniMarketConfig = {}) {
 		if (
 			process.env.NODE_ENV === 'production' &&
 			!config.acknowledgeCommercialRisk
