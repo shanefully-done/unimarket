@@ -1,0 +1,54 @@
+{
+	"name": "market-prices",
+	"version": "0.1.0",
+	"description": "Unified interface for querying market prices across US stocks, Korean stocks (KRX), and cryptocurrencies",
+	"type": "module",
+	"main": "./dist/cjs/index.cjs",
+	"module": "./dist/esm/index.js",
+	"types": "./dist/types/index.d.ts",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./dist/types/index.d.ts",
+				"default": "./dist/esm/index.js"
+			},
+			"require": {
+				"types": "./dist/types/index.d.cts",
+				"default": "./dist/cjs/index.cjs"
+			}
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "tsup",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck": "tsc --noEmit",
+		"prepublishOnly": "npm run build"
+	},
+	"keywords": [
+		"market",
+		"prices",
+		"stocks",
+		"crypto",
+		"krx",
+		"yahoo-finance",
+		"bithumb",
+		"binance"
+	],
+	"author": "Shane Lx",
+	"license": "MIT",
+	"engines": {
+		"node": ">=18.0.0"
+	},
+	"dependencies": {
+		"yahoo-finance2": "^2.11.0"
+	},
+	"devDependencies": {
+		"typescript": "^5.7.0",
+		"tsup": "^8.0.0",
+		"vitest": "^3.0.0"
+	}
+}
