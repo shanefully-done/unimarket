@@ -3,6 +3,8 @@ export { MarketPrices } from './core/market-prices.js'
 export type {
 	Market,
 	MarketProviderId,
+	Exchange,
+	Currency,
 	Quote,
 	HistoryBar,
 	HistoryResult,

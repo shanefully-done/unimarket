@@ -62,18 +62,22 @@ describe('BithumbProvider', () => {
 			expect(mockFetch).toHaveBeenCalledWith('https://api.bithumb.com/public/ticker/BTC_KRW')
 			expect(result).toEqual({
 				symbol: 'BTC',
+				canonical: 'crypto:BITHUMB:BTC',
+				name: 'Bitcoin',
 				market: 'crypto',
+				exchange: 'BITHUMB',
 				provider: 'bithumb',
 				price: 88755000,
 				change: -776000,
 				changePercent: -0.87,
-				high: 89536000,
-				low: 88136000,
+				high24h: 89536000,
+				low24h: 88136000,
 				open: 88500000,
+				prevClose: 0,
 				volume: 5770.94,
 				quoteVolume: 513360640.44,
 				currency: 'KRW',
-				timestamp: expect.any(Number),
+				fetchedAt: expect.any(String),
 			})
 		})
 
@@ -117,8 +121,8 @@ describe('BithumbProvider', () => {
 			expect(typeof result.price).toBe('number')
 			expect(typeof result.change).toBe('number')
 			expect(typeof result.changePercent).toBe('number')
-			expect(typeof result.high).toBe('number')
-			expect(typeof result.low).toBe('number')
+			expect(typeof result.high24h).toBe('number')
+			expect(typeof result.low24h).toBe('number')
 			expect(typeof result.open).toBe('number')
 			expect(typeof result.volume).toBe('number')
 			expect(typeof result.quoteVolume).toBe('number')

@@ -63,6 +63,17 @@ function resolveConfig(config: MarketPricesConfig): ResolvedConfig {
 	}
 }
 
+/** Merge resolved ticker metadata into the provider-returned quote */
+function mergeTickerIntoQuote(ticker: { canonical: string; name: string; nameEn?: string; exchange: import('../types.js').Exchange }, quote: Quote): Quote {
+	return {
+		...quote,
+		canonical: quote.canonical || ticker.canonical,
+		name: quote.name || ticker.name,
+		...(ticker.nameEn ? { nameEn: ticker.nameEn } : {}),
+		exchange: quote.exchange || ticker.exchange,
+	}
+}
+
 export class MarketPrices {
 	private config: ResolvedConfig
 	private router: Router
@@ -132,6 +143,9 @@ export class MarketPrices {
 			const provider = this.router.resolveProvider(ticker)
 			quoteResult = await withRetry(() => provider.quote(ticker.providerSymbol))
 		}
+
+		// Merge resolved ticker metadata into the quote
+		quoteResult = mergeTickerIntoQuote(ticker, quoteResult)
 
 		await this.cache.set(
 			`quote:${ticker.providerSymbol}`,

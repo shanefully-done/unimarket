@@ -1,5 +1,5 @@
 import YahooFinance from 'yahoo-finance2'
-import type { Quote, HistoryResult, HistoryBar, SearchResult, Market, MarketProviderId, ProviderMeta } from '../types'
+import type { Quote, HistoryResult, HistoryBar, SearchResult, Market, MarketProviderId, Exchange, Currency, ProviderMeta } from '../types'
 import type { MarketProvider, HistoryOptions } from './types'
 import { ProviderError, NotFoundError } from '../errors'
 
@@ -15,6 +15,14 @@ function toMarket(market: 'US' | 'KR'): Market {
 
 function toProvider(market: 'US' | 'KR'): MarketProviderId {
 	return market === 'US' ? 'yahoo' : 'yahoo-kr'
+}
+
+function toExchange(market: 'US' | 'KR'): Exchange {
+	return 'NYSE' // Simplified; Yahoo serves both NYSE and NASDAQ
+}
+
+function toCurrency(market: 'US' | 'KR'): Currency {
+	return market === 'US' ? 'USD' : 'KRW'
 }
 
 function rangeToPeriod1(range: string): Date {
@@ -71,7 +79,7 @@ export class YahooProvider implements MarketProvider {
 		rateLimits: { maxConcurrent: 3, maxPerMinute: 30 },
 	}
 
-		async quote(symbol: string): Promise<Quote> {
+	async quote(symbol: string): Promise<Quote> {
 		try {
 			const raw = await this.client.quote(symbol)
 			const result = raw as Record<string, unknown>
@@ -80,23 +88,26 @@ export class YahooProvider implements MarketProvider {
 				throw new NotFoundError(symbol, toMarket(this.market))
 			}
 
-			const timestamp = typeof result.regularMarketTime === 'number'
-				? result.regularMarketTime * 1000
-				: Date.now()
+			const exchange = toExchange(this.market)
+			const currency = toCurrency(this.market)
 
 			return {
+				canonical: `stock:${exchange}:${symbol.replace(/\.[A-Z]+$/, '')}`,
 				symbol,
+				name: (result.shortName as string) ?? (result.longName as string) ?? symbol,
 				market: toMarket(this.market),
+				exchange,
+				currency,
 				provider: toProvider(this.market),
 				price: safeNum(result.regularMarketPrice as number | null | undefined),
 				change: safeNum(result.regularMarketChange as number | null | undefined),
 				changePercent: safeNum(result.regularMarketChangePercent as number | null | undefined),
-				high: safeNum(result.regularMarketDayHigh as number | null | undefined),
-				low: safeNum(result.regularMarketDayLow as number | null | undefined),
+				high24h: safeNum(result.regularMarketDayHigh as number | null | undefined),
+				low24h: safeNum(result.regularMarketDayLow as number | null | undefined),
 				open: safeNum(result.regularMarketOpen as number | null | undefined),
+				prevClose: safeNum(result.regularMarketPreviousClose as number | null | undefined),
 				volume: safeNum(result.regularMarketVolume as number | null | undefined),
-				currency: (result.currency as string) ?? 'USD',
-				timestamp,
+				fetchedAt: new Date().toISOString(),
 			}
 		} catch (err) {
 			if (err instanceof NotFoundError) throw err

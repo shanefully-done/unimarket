@@ -2,20 +2,48 @@ export type Market = 'stock:US' | 'stock:KR' | 'crypto'
 
 export type MarketProviderId = 'yahoo' | 'yahoo-kr' | 'bithumb' | 'binance' | 'krx' | 'coingecko'
 
+export type Exchange = 'NASDAQ' | 'NYSE' | 'KRX' | 'BITHUMB' | 'BINANCE' | 'COINGECKO'
+
+export type Currency = 'USD' | 'KRW' | 'USDT'
+
 export interface Quote {
+	/** Canonical identifier: asset_type:exchange:symbol */
+	canonical: string
+	/** Display symbol (e.g., AAPL, 005930, BTC) */
 	symbol: string
+	/** Full name (e.g., Apple Inc., 삼성전자, Bitcoin) */
+	name: string
+	/** English name where applicable */
+	nameEn?: string
 	market: Market
-	provider: MarketProviderId
+	exchange: Exchange
+	currency: Currency
+	/** Current/last traded price */
 	price: number
+	/** Absolute price change from previous close */
 	change: number
+	/** Percentage change from previous close */
 	changePercent: number
-	high: number
-	low: number
+	/** 24h high price */
+	high24h: number
+	/** 24h low price */
+	low24h: number
+	/** Day open price */
 	open: number
+	/** Previous closing price */
+	prevClose: number
+	/** 24h trading volume */
 	volume: number
+	/** Quote volume (crypto only) */
 	quoteVolume?: number
-	currency: string
-	timestamp: number
+	/** Market capitalization (if available) */
+	marketCap?: number
+	/** Circulating supply (if available) */
+	circulatingSupply?: number
+	/** Data source provider name */
+	provider: MarketProviderId
+	/** ISO 8601 timestamp of when data was fetched */
+	fetchedAt: string
 }
 
 export interface HistoryBar {
@@ -45,11 +73,27 @@ export interface SearchResult {
 }
 
 export interface ResolvedTicker {
+	/** Original user input */
 	input: string
+	/** Canonical identifier: asset_type:exchange:symbol */
+	canonical: string
+	/** Display symbol */
 	symbol: string
+	/** Full name */
+	name: string
+	/** English name */
+	nameEn?: string
+	/** Detected or specified market */
 	market: Market
+	/** Exchange */
+	exchange: Exchange
+	/** Data source provider */
 	provider: MarketProviderId
+	/** Provider-specific symbol for the selected provider */
 	providerSymbol: string
+	/** Provider-specific IDs for all configured providers */
+	providerIds: Record<string, string>
+	/** Whether the market was explicitly specified by the user */
 	explicit: boolean
 }
 

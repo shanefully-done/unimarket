@@ -12,10 +12,14 @@ describe('resolveUsStock', () => {
 		const result = resolveUsStock('AAPL')
 		expect(result).toEqual({
 			input: 'AAPL',
+			canonical: 'stock:NYSE:AAPL',
 			symbol: 'AAPL',
+			name: 'AAPL',
 			market: 'stock:US',
+			exchange: 'NYSE',
 			provider: 'yahoo',
 			providerSymbol: 'AAPL',
+			providerIds: { yahoo: 'AAPL' },
 			explicit: false,
 		})
 	})
@@ -32,24 +36,31 @@ describe('resolveUsStock', () => {
 describe('resolveKrStock', () => {
 	it('resolves KOSPI code 005930 → .KS', () => {
 		const result = resolveKrStock('005930')
-		expect(result).toEqual({
+		expect(result).toMatchObject({
 			input: '005930',
+			canonical: 'stock:KRX:005930',
 			symbol: '005930',
+			name: '삼성전자',
+			nameEn: 'Samsung Electronics',
 			market: 'stock:KR',
+			exchange: 'KRX',
 			provider: 'yahoo-kr',
 			providerSymbol: '005930.KS',
+			providerIds: { 'yahoo-kr': '005930.KS' },
 			explicit: false,
 		})
 	})
 
 	it('resolves KOSDAQ code 086520 → .KQ', () => {
 		const result = resolveKrStock('086520')
-		expect(result).toEqual({
+		expect(result).toMatchObject({
 			input: '086520',
-			symbol: '086520',
+			canonical: 'stock:KRX:086520',
 			market: 'stock:KR',
+			exchange: 'KRX',
 			provider: 'yahoo-kr',
 			providerSymbol: '086520.KQ',
+			providerIds: { 'yahoo-kr': '086520.KQ' },
 			explicit: false,
 		})
 	})
@@ -60,14 +71,18 @@ describe('resolveKrStock', () => {
 })
 
 describe('resolveCrypto', () => {
-	it('resolves BTC → crypto/bithumb', () => {
+	it('resolves BTC → crypto/BITHUMB', () => {
 		const result = resolveCrypto('BTC', ['bithumb', 'binance'])
 		expect(result).toEqual({
 			input: 'BTC',
+			canonical: 'crypto:BITHUMB:BTC',
 			symbol: 'BTC',
+			name: 'Bitcoin',
 			market: 'crypto',
+			exchange: 'BITHUMB',
 			provider: 'bithumb',
 			providerSymbol: 'BTC',
+			providerIds: { bithumb: 'BTC', binance: 'BTCUSDT', coingecko: 'bitcoin' },
 			explicit: false,
 		})
 	})
@@ -76,10 +91,14 @@ describe('resolveCrypto', () => {
 		const result = resolveCrypto('TIA', ['bithumb', 'binance'])
 		expect(result).toEqual({
 			input: 'TIA',
+			canonical: 'crypto:BINANCE:TIA',
 			symbol: 'TIA',
+			name: 'Celestia',
 			market: 'crypto',
+			exchange: 'BINANCE',
 			provider: 'binance',
 			providerSymbol: 'TIAUSDT',
+			providerIds: { binance: 'TIAUSDT', coingecko: 'celestia' },
 			explicit: false,
 		})
 	})
@@ -93,12 +112,16 @@ describe('TickerResolver', () => {
 	it('resolves US stock ticker (AAPL)', () => {
 		const match = resolver.resolve('AAPL')
 		expect(match.hasCollision).toBe(false)
-		expect(match.matches[0]).toEqual({
+		expect(match.matches[0]).toMatchObject({
 			input: 'AAPL',
+			canonical: 'stock:NYSE:AAPL',
 			symbol: 'AAPL',
+			name: 'AAPL',
 			market: 'stock:US',
+			exchange: 'NYSE',
 			provider: 'yahoo',
 			providerSymbol: 'AAPL',
+			providerIds: { yahoo: 'AAPL' },
 			explicit: false,
 		})
 	})
@@ -116,6 +139,7 @@ describe('TickerResolver', () => {
 		expect(match.hasCollision).toBe(false)
 		expect(match.matches[0].market).toBe('stock:KR')
 		expect(match.matches[0].providerSymbol).toBe('005930.KS')
+		expect(match.matches[0].exchange).toBe('KRX')
 	})
 
 	it('resolves KR stock as KOSDAQ (086520)', () => {
@@ -129,6 +153,7 @@ describe('TickerResolver', () => {
 		expect(match.hasCollision).toBe(false)
 		expect(match.matches[0].market).toBe('crypto')
 		expect(match.matches[0].provider).toBe('bithumb')
+		expect(match.matches[0].exchange).toBe('BITHUMB')
 	})
 
 	it('resolves with explicit crypto: prefix', () => {

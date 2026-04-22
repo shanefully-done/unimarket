@@ -13,13 +13,19 @@ export function resolveKrStock(input: string): ResolvedTicker | null {
 	if (!entry) return null
 
 	const suffix = entry.market === 'KOSPI' ? '.KS' : '.KQ'
+	const yahooSymbol = input + suffix
 
 	return {
 		input,
+		canonical: `stock:KRX:${input}`,
 		symbol: input,
+		name: entry.name,
+		nameEn: entry.nameEn,
 		market: 'stock:KR',
+		exchange: 'KRX',
 		provider: 'yahoo-kr',
-		providerSymbol: input + suffix,
+		providerSymbol: yahooSymbol,
+		providerIds: { 'yahoo-kr': yahooSymbol },
 		explicit: false,
 	}
 }

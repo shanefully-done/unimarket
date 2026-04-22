@@ -90,18 +90,22 @@ vi.mock('../src/provider/coingecko', () => ({
 
 function makeQuote(overrides: Partial<Quote> = {}): Quote {
 	return {
+		canonical: 'stock:NYSE:AAPL',
 		symbol: 'AAPL',
+		name: 'Apple Inc.',
 		market: 'stock:US',
+		exchange: 'NYSE',
 		provider: 'yahoo',
 		price: 150.0,
 		change: 2.5,
 		changePercent: 1.7,
-		high: 152.0,
-		low: 148.0,
+		high24h: 152.0,
+		low24h: 148.0,
 		open: 149.0,
+		prevClose: 148.0,
 		volume: 1000000,
 		currency: 'USD',
-		timestamp: Date.now(),
+		fetchedAt: new Date().toISOString(),
 		...overrides,
 	}
 }
@@ -126,7 +130,7 @@ describe('MarketPrices', () => {
 			mocks.yahooQuote.mockResolvedValue(expected)
 
 			const result = await mp.quote('AAPL')
-			expect(result).toEqual(expected)
+			expect(result).toMatchObject(expected)
 			expect(mocks.yahooQuote).toHaveBeenCalledWith('AAPL')
 		})
 
@@ -142,7 +146,7 @@ describe('MarketPrices', () => {
 			mocks.yahooKrQuote.mockResolvedValue(expected)
 
 			const result = await mp.quote('005930')
-			expect(result).toEqual(expected)
+			expect(result).toMatchObject(expected)
 			expect(mocks.yahooKrQuote).toHaveBeenCalledWith('005930.KS')
 		})
 
@@ -158,7 +162,7 @@ describe('MarketPrices', () => {
 			mocks.bithumbQuote.mockResolvedValue(expected)
 
 			const result = await mp.quote('BTC')
-			expect(result).toEqual(expected)
+			expect(result).toMatchObject(expected)
 			expect(mocks.bithumbQuote).toHaveBeenCalled()
 		})
 
@@ -176,7 +180,7 @@ describe('MarketPrices', () => {
 			await mp.quote('AAPL')
 			const result = await mp.quote('AAPL')
 
-			expect(result).toEqual(expected)
+			expect(result).toMatchObject(expected)
 			expect(mocks.yahooQuote).toHaveBeenCalledTimes(1)
 		})
 
@@ -203,7 +207,7 @@ describe('MarketPrices', () => {
 			mocks.yahooQuote.mockResolvedValue(expected)
 
 			const result = await mp.quote('AAPL')
-			expect(result).toEqual(expected)
+			expect(result).toMatchObject(expected)
 			expect(mocks.yahooQuote).toHaveBeenCalledTimes(1)
 		})
 

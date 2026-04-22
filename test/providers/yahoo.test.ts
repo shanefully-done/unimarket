@@ -54,17 +54,21 @@ describe('YahooProvider', () => {
 
 			expect(result).toEqual({
 				symbol: 'AAPL',
+				canonical: 'stock:NYSE:AAPL',
+				name: 'Apple Inc.',
 				market: 'stock:US',
+				exchange: 'NYSE',
 				provider: 'yahoo',
 				price: 189.50,
 				change: 2.30,
 				changePercent: 1.23,
-				high: 191.00,
-				low: 187.50,
+				high24h: 191.00,
+				low24h: 187.50,
 				open: 188.00,
+				prevClose: 0,
 				volume: 54000000,
 				currency: 'USD',
-				timestamp: 1700000000 * 1000,
+				fetchedAt: expect.any(String),
 			})
 		})
 
@@ -87,17 +91,21 @@ describe('YahooProvider', () => {
 
 			expect(result).toEqual({
 				symbol: '005930.KS',
+				canonical: 'stock:NYSE:005930',
+				name: 'Samsung Electronics',
 				market: 'stock:KR',
+				exchange: 'NYSE',
 				provider: 'yahoo-kr',
 				price: 72000,
 				change: 1500,
 				changePercent: 2.13,
-				high: 73000,
-				low: 70500,
+				high24h: 73000,
+				low24h: 70500,
 				open: 71000,
+				prevClose: 0,
 				volume: 12345678,
 				currency: 'KRW',
-				timestamp: 1700000100 * 1000,
+				fetchedAt: expect.any(String),
 			})
 		})
 
@@ -126,12 +134,12 @@ describe('YahooProvider', () => {
 			expect(result.price).toBe(150)
 			expect(result.change).toBe(0)
 			expect(result.changePercent).toBe(0)
-			expect(result.high).toBe(0)
-			expect(result.low).toBe(0)
+			expect(result.high24h).toBe(0)
+			expect(result.low24h).toBe(0)
 			expect(result.open).toBe(0)
 			expect(result.volume).toBe(0)
 			expect(result.currency).toBe('USD')
-			expect(typeof result.timestamp).toBe('number')
+			expect(typeof result.fetchedAt).toBe('string')
 		})
 
 		it('throws NotFoundError when no price data', async () => {

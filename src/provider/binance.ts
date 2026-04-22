@@ -1,4 +1,4 @@
-import type { Quote, HistoryResult, SearchResult, ProviderMeta } from '../types'
+import type { Quote, HistoryResult, SearchResult, Exchange, Currency, ProviderMeta } from '../types'
 import type { MarketProvider, HistoryOptions } from './types'
 import { ProviderError } from '../errors'
 import cryptoIds from '../data/crypto-ids.json'
@@ -55,20 +55,28 @@ export class BinanceProvider implements MarketProvider {
 			throw new ProviderError('binance', json.msg ?? `API error ${json.code} for ${symbol}`)
 		}
 
+		const exchange: Exchange = 'BINANCE'
+		const currency: Currency = 'USDT'
+		const entry = (cryptoIds as Record<string, { name: string }>)[symbol.toUpperCase()]
+
 		return {
+			canonical: `crypto:${exchange}:${symbol.toUpperCase()}`,
 			symbol,
+			name: entry?.name ?? symbol,
 			market: 'crypto',
+			exchange,
+			currency,
 			provider: 'binance',
 			price: Number(json.lastPrice),
 			change: Number(json.priceChange),
 			changePercent: Number(json.priceChangePercent),
-			high: Number(json.highPrice),
-			low: Number(json.lowPrice),
+			high24h: Number(json.highPrice),
+			low24h: Number(json.lowPrice),
 			open: Number(json.openPrice),
+			prevClose: 0,
 			volume: Number(json.volume),
 			quoteVolume: Number(json.quoteVolume),
-			currency: 'USDT',
-			timestamp: json.closeTime ?? Date.now(),
+			fetchedAt: new Date().toISOString(),
 		}
 	}
 

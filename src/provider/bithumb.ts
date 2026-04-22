@@ -1,4 +1,4 @@
-import type { Quote, HistoryResult, SearchResult, ProviderMeta } from '../types'
+import type { Quote, HistoryResult, SearchResult, Exchange, Currency, ProviderMeta } from '../types'
 import type { MarketProvider, HistoryOptions } from './types'
 import { ProviderError } from '../errors'
 import cryptoIds from '../data/crypto-ids.json'
@@ -52,20 +52,28 @@ export class BithumbProvider implements MarketProvider {
 		}
 
 		const d = json.data
+		const exchange: Exchange = 'BITHUMB'
+		const currency: Currency = 'KRW'
+		const entry = (cryptoIds as Record<string, { name: string }>)[symbol]
+
 		return {
+			canonical: `crypto:${exchange}:${symbol}`,
 			symbol,
+			name: entry?.name ?? symbol,
 			market: 'crypto',
+			exchange,
+			currency,
 			provider: 'bithumb',
 			price: Number(d.closing_price),
 			change: Number(d.fluctate_24H),
 			changePercent: Number(d.fluctate_rate_24H),
-			high: Number(d.max_price),
-			low: Number(d.min_price),
+			high24h: Number(d.max_price),
+			low24h: Number(d.min_price),
 			open: Number(d.opening_price),
+			prevClose: 0,
 			volume: Number(d.units_traded_24H),
 			quoteVolume: Number(d.acc_trade_value_24H),
-			currency: 'KRW',
-			timestamp: Date.now(),
+			fetchedAt: new Date().toISOString(),
 		}
 	}
 

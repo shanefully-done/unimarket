@@ -59,18 +59,22 @@ describe('BinanceProvider', () => {
 			expect(mockFetch).toHaveBeenCalledWith('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT')
 			expect(result).toEqual({
 				symbol: 'BTC',
+				canonical: 'crypto:BINANCE:BTC',
+				name: 'Bitcoin',
 				market: 'crypto',
+				exchange: 'BINANCE',
 				provider: 'binance',
 				price: 88755.46,
 				change: -776.84,
 				changePercent: -0.868,
-				high: 89536.77,
-				low: 88136.00,
+				high24h: 89536.77,
+				low24h: 88136.00,
 				open: 89532.30,
+				prevClose: 0,
 				volume: 5770.94,
 				quoteVolume: 513360640.44,
 				currency: 'USDT',
-				timestamp: 1700000000000,
+				fetchedAt: expect.any(String),
 			})
 		})
 
@@ -117,8 +121,8 @@ describe('BinanceProvider', () => {
 			expect(typeof result.price).toBe('number')
 			expect(typeof result.change).toBe('number')
 			expect(typeof result.changePercent).toBe('number')
-			expect(typeof result.high).toBe('number')
-			expect(typeof result.low).toBe('number')
+			expect(typeof result.high24h).toBe('number')
+			expect(typeof result.low24h).toBe('number')
 			expect(typeof result.open).toBe('number')
 			expect(typeof result.volume).toBe('number')
 			expect(typeof result.quoteVolume).toBe('number')
@@ -135,7 +139,7 @@ describe('BinanceProvider', () => {
 			expect(result.changePercent).toBe(-0.868)
 		})
 
-		it('maps highPrice→high, lowPrice→low, openPrice→open', async () => {
+		it('maps highPrice→high24h, lowPrice→low24h, openPrice→open', async () => {
 			mockFetch.mockResolvedValueOnce({
 				ok: true,
 				status: 200,
@@ -143,8 +147,8 @@ describe('BinanceProvider', () => {
 			})
 
 			const result = await provider.quote('BTC')
-			expect(result.high).toBe(89536.77)
-			expect(result.low).toBe(88136.00)
+			expect(result.high24h).toBe(89536.77)
+			expect(result.low24h).toBe(88136.00)
 			expect(result.open).toBe(89532.30)
 		})
 
