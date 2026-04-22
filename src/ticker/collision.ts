@@ -6,6 +6,9 @@ import { resolveCrypto } from './crypto.js'
 
 export const COLLISION_SYMBOLS = new Set([
 	'SOL',
+	'DOGE',
+	'MATIC',
+	'CHZ',
 	'KEY',
 	'SCT',
 	'PLC',
