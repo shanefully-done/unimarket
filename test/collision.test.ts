@@ -10,6 +10,18 @@ describe('detectCollision', () => {
 		expect(detectCollision('KEY')).toBe(true)
 	})
 
+	it('detects DOGE as collision', () => {
+		expect(detectCollision('DOGE')).toBe(true)
+	})
+
+	it('detects MATIC as collision', () => {
+		expect(detectCollision('MATIC')).toBe(true)
+	})
+
+	it('detects CHZ as collision', () => {
+		expect(detectCollision('CHZ')).toBe(true)
+	})
+
 	it('does not flag AAPL as collision', () => {
 		expect(detectCollision('AAPL')).toBe(false)
 	})
