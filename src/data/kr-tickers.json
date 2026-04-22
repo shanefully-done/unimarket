@@ -153,7 +153,7 @@
 	"014820": { "name": "동양생명", "market": "KOSPI", "nameEn": "Tongyang Life Insurance" },
 	"005120": { "name": "한국전력", "market": "KOSPI", "nameEn": "KEPCO" },
 	"035250": { "name": "대우건설", "market": "KOSPI", "nameEn": "Daewoo Engineering & Construction" },
-	"052200": "name": "LG이노텍", "market": "KOSPI", "nameEn": "LG Innotek" },
+	"052200": { "name": "LG이노텍", "market": "KOSPI", "nameEn": "LG Innotek" },
 	"011930": { "name": "진양산업", "market": "KOSPI", "nameEn": "Jinyang Industrial" },
 	"020150": { "name": "롯데에너지머티리얼즈", "market": "KOSPI", "nameEn": "Lotte Energy Materials" },
 	"011390": { "name": "한국전력기술", "market": "KOSPI", "nameEn": "Korea Power Engineering" },
