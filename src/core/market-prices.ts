@@ -145,8 +145,26 @@ export class MarketPrices {
 	async quotes(
 		symbols: string[],
 		options?: { market?: Market },
-	): Promise<Quote[]> {
-		return Promise.all(symbols.map((s) => this.quote(s, options)))
+	): Promise<Map<string, Quote | import('../errors.js').MarketError>> {
+		const results = await Promise.allSettled(
+			symbols.map(async (s) => {
+				try {
+					const quote = await this.quote(s, options)
+					return [s, quote] as const
+				} catch (err) {
+					return [s, err as import('../errors.js').MarketError] as const
+				}
+			}),
+		)
+
+		const map = new Map<string, Quote | import('../errors.js').MarketError>()
+		for (const result of results) {
+			if (result.status === 'fulfilled') {
+				const [symbol, value] = result.value
+				map.set(symbol, value)
+			}
+		}
+		return map
 	}
 
 	async resolve(symbol: string): Promise<TickerMatch> {

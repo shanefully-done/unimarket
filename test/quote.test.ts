@@ -234,7 +234,7 @@ describe('MarketPrices', () => {
 	})
 
 	describe('quotes', () => {
-		it('fetches multiple quotes in parallel', async () => {
+		it('fetches multiple quotes returning Map', async () => {
 			const mp = new MarketPrices({ cache: 'none' })
 			mocks.yahooQuote.mockResolvedValue(makeQuote())
 			mocks.bithumbQuote.mockResolvedValue(
@@ -242,7 +242,28 @@ describe('MarketPrices', () => {
 			)
 
 			const results = await mp.quotes(['AAPL', 'BTC'])
-			expect(results).toHaveLength(2)
+			expect(results).toBeInstanceOf(Map)
+			expect(results.size).toBe(2)
+			expect(results.get('AAPL')).toHaveProperty('symbol', 'AAPL')
+		})
+
+		it('isolates individual failures in batch', async () => {
+			const mp = new MarketPrices({
+				cache: 'none',
+				providers: { fallback: false },
+			})
+			mocks.yahooQuote.mockResolvedValue(makeQuote())
+			mocks.bithumbQuote.mockRejectedValue(new Error('Bithumb down'))
+			mocks.binanceQuote.mockRejectedValue(new Error('Binance down'))
+
+			const results = await mp.quotes(['AAPL', 'BTC'])
+			expect(results).toBeInstanceOf(Map)
+			expect(results.size).toBe(2)
+			const aaplResult = results.get('AAPL')!
+			expect(aaplResult).toHaveProperty('symbol', 'AAPL')
+			const btcResult = results.get('BTC')!
+			// quote() wraps errors through retry/failover, so it's a MarketError
+			expect(btcResult).toBeInstanceOf(Error)
 		})
 	})
 
