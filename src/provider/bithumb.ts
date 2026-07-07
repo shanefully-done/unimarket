@@ -1,4 +1,4 @@
-import type { Quote, HistoryResult, SearchResult, Exchange, Currency, ProviderMeta } from '../types'
+import type { Quote, HistoryResult, HistoryBar, SearchResult, Exchange, Currency, ProviderMeta } from '../types'
 import type { MarketProvider, HistoryOptions } from './types'
 import { ProviderError } from '../errors'
 import cryptoIds from '../data/crypto-ids.json'
@@ -16,6 +16,49 @@ interface BithumbTickerResponse {
 		fluctate_rate_24H: string
 	}
 	message?: string
+}
+
+interface BithumbCandleResponse {
+	market: string
+	candle_date_time_kst: string
+	opening_price: number | string
+	high_price: number | string
+	low_price: number | string
+	trade_price: number | string
+	candle_acc_trade_volume: number | string
+	timestamp: number
+}
+
+function mapIntervalToUnit(interval: string): string {
+	const map: Record<string, string> = {
+		'1m': 'minutes/1',
+		'5m': 'minutes/5',
+		'15m': 'minutes/15',
+		'30m': 'minutes/30',
+		'1h': 'minutes/60',
+		'1d': 'days',
+		'1wk': 'weeks',
+		'1mo': 'months',
+	}
+	return map[interval] ?? 'days'
+}
+
+function mapRangeToCount(range: string): number {
+	const map: Record<string, number> = {
+		'1d': 1,
+		'5d': 5,
+		'1mo': 30,
+		'3mo': 90,
+		'6mo': 180,
+		'1y': 200,
+		'5y': 200,
+		'max': 200,
+	}
+	return map[range] ?? 30
+}
+
+function formatDateFromBithumb(dt: string): string {
+	return dt.split('T')[0]
 }
 
 export class BithumbProvider implements MarketProvider {
@@ -81,8 +124,56 @@ export class BithumbProvider implements MarketProvider {
 		return Promise.all(symbols.map(s => this.quote(s)))
 	}
 
-	async history(_symbol: string, _options: HistoryOptions): Promise<HistoryResult> {
-		throw new ProviderError('bithumb', 'Bithumb candle API not yet implemented')
+	async history(symbol: string, options: HistoryOptions): Promise<HistoryResult> {
+		const interval = options.interval ?? '1d'
+		const unit = mapIntervalToUnit(interval)
+		const count = Math.min(mapRangeToCount(options.range ?? '1mo'), 200)
+
+		const market = `KRW-${symbol.toUpperCase()}`
+		const url = `${this.baseUrl}/v1/candles/${unit}?market=${market}&count=${count}`
+
+		let json: unknown
+		try {
+			const response = await this.fetch(url)
+			json = await response.json()
+		} catch (cause) {
+			throw new ProviderError('bithumb', `Failed to fetch history for ${symbol}: ${(cause as Error).message}`, {
+				symbol,
+				market: 'crypto',
+				retryable: true,
+				cause: cause as Error,
+			})
+		}
+
+		if (!Array.isArray(json)) {
+			const errorObj = json as { error?: { message?: string }; status?: string; message?: string }
+			const errMsg = errorObj?.error?.message ?? errorObj?.message ?? `Unexpected response for ${symbol}`
+			throw new ProviderError('bithumb', errMsg, {
+				symbol,
+				market: 'crypto',
+				retryable: false,
+			})
+		}
+
+		const candles = json as BithumbCandleResponse[]
+		const reversed = [...candles].reverse()
+
+		const bars: HistoryBar[] = reversed.map((c) => ({
+			date: formatDateFromBithumb(c.candle_date_time_kst),
+			open: Number(c.opening_price),
+			high: Number(c.high_price),
+			low: Number(c.low_price),
+			close: Number(c.trade_price),
+			volume: Number(c.candle_acc_trade_volume),
+		}))
+
+		return {
+			symbol,
+			market: 'crypto',
+			provider: 'bithumb',
+			interval,
+			bars,
+		}
 	}
 
 	async search(query: string): Promise<SearchResult[]> {

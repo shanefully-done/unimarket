@@ -219,13 +219,148 @@ describe('BithumbProvider', () => {
 	})
 
 	describe('history', () => {
-		it('throws ProviderError for not-yet-implemented API', async () => {
-			await expect(provider.history('BTC', { range: '1mo', interval: '1d' })).rejects.toThrow(
-				ProviderError,
+		const bithumbCandles = [
+			{
+				market: 'KRW-BTC',
+				candle_date_time_kst: '2024-01-16T09:00:00',
+				opening_price: '88000000',
+				high_price: '89500000',
+				low_price: '87800000',
+				trade_price: '88755000',
+				candle_acc_trade_volume: '5770.94',
+				timestamp: 1705392000000,
+			},
+			{
+				market: 'KRW-BTC',
+				candle_date_time_kst: '2024-01-15T09:00:00',
+				opening_price: '87500000',
+				high_price: '88200000',
+				low_price: '87000000',
+				trade_price: '88000000',
+				candle_acc_trade_volume: '4500.50',
+				timestamp: 1705305600000,
+			},
+			{
+				market: 'KRW-BTC',
+				candle_date_time_kst: '2024-01-14T09:00:00',
+				opening_price: '87000000',
+				high_price: '87800000',
+				low_price: '86500000',
+				trade_price: '87500000',
+				candle_acc_trade_volume: '3200.00',
+				timestamp: 1705219200000,
+			},
+		]
+
+		it('fetches daily candles with correct URL and returns chronological bars', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve(bithumbCandles),
+			})
+
+			const result = await provider.history('BTC', { range: '1mo', interval: '1d' })
+
+			expect(mockFetch).toHaveBeenCalledWith('https://api.bithumb.com/v1/candles/days?market=KRW-BTC&count=30')
+			expect(result.bars).toHaveLength(3)
+
+			expect(result.bars[0].date).toBe('2024-01-14')
+			expect(result.bars[1].date).toBe('2024-01-15')
+			expect(result.bars[2].date).toBe('2024-01-16')
+
+			const first = result.bars[0]
+			expect(first).toEqual({
+				date: '2024-01-14',
+				open: 87000000,
+				high: 87800000,
+				low: 86500000,
+				close: 87500000,
+				volume: 3200,
+			})
+		})
+
+		it('maps interval to correct unit', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve([]),
+			})
+
+			await provider.history('BTC', { interval: '1wk', range: '1mo' })
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				expect.stringContaining('/v1/candles/weeks?'),
 			)
-			await expect(provider.history('BTC', { range: '1mo', interval: '1d' })).rejects.toThrow(
-				'Bithumb candle API not yet implemented',
+		})
+
+		it('maps range to correct count', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve([]),
+			})
+
+			await provider.history('BTC', { range: '3mo', interval: '1d' })
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				expect.stringContaining('count=90'),
 			)
+		})
+
+		it('throws ProviderError with retryable=true on fetch failure', async () => {
+			mockFetch.mockRejectedValueOnce(new Error('network error'))
+
+			try {
+				await provider.history('BTC', { range: '1mo', interval: '1d' })
+				expect.unreachable('Should have thrown')
+			} catch (err) {
+				expect(err).toBeInstanceOf(ProviderError)
+				expect((err as ProviderError).retryable).toBe(true)
+			}
+		})
+
+		it('returns correct HistoryResult shape', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve(bithumbCandles),
+			})
+
+			const result = await provider.history('BTC', { range: '1mo', interval: '1d' })
+
+			expect(result).toEqual({
+				symbol: 'BTC',
+				market: 'crypto',
+				provider: 'bithumb',
+				interval: '1d',
+				bars: expect.any(Array),
+			})
+			expect(result.bars).toHaveLength(3)
+		})
+
+		it('throws ProviderError for invalid symbol (non-array error response)', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve({ error: { name: 404, message: 'Code not found' } }),
+			})
+
+			try {
+				await provider.history('INVALIDSYM', { range: '1mo', interval: '1d' })
+				expect.unreachable('Should have thrown')
+			} catch (err) {
+				expect(err).toBeInstanceOf(ProviderError)
+				expect((err as ProviderError).message).toContain('Code not found')
+			}
+		})
+
+		it('does NOT silently return empty bars for error responses', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				json: () => Promise.resolve({ error: { message: 'bad request' } }),
+			})
+
+			try {
+				const result = await provider.history('BTC', { range: '1mo', interval: '1d' })
+				expect.unreachable('Should have thrown ProviderError, not returned empty bars')
+			} catch (err) {
+				expect(err).toBeInstanceOf(ProviderError)
+			}
 		})
 	})
 })

@@ -218,13 +218,208 @@ describe('BinanceProvider', () => {
 	})
 
 	describe('history', () => {
-		it('throws ProviderError for not-yet-implemented API', async () => {
-			await expect(provider.history('BTC', { range: '1mo', interval: '1d' })).rejects.toThrow(
-				ProviderError,
+		const binanceKlines = [
+			[
+				1705219200000,
+				'87000.00',
+				'87800.00',
+				'86500.00',
+				'87500.00',
+				'3200.00',
+				1705305599999,
+				'279500000.00',
+				45000,
+				'1600.00',
+				'139800000.00',
+				'0',
+			],
+			[
+				1705305600000,
+				'87500.00',
+				'88200.00',
+				'87000.00',
+				'88000.00',
+				'4500.50',
+				1705391999999,
+				'395700000.00',
+				55000,
+				'2250.25',
+				'197925000.00',
+				'0',
+			],
+			[
+				1705392000000,
+				'88000.00',
+				'89500.00',
+				'87800.00',
+				'88755.00',
+				'5770.94',
+				1705478399999,
+				'513360640.44',
+				65000,
+				'2885.47',
+				'256680320.22',
+				'0',
+			],
+		]
+
+		it('fetches daily klines with correct URL and returns bars', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve(binanceKlines),
+			})
+
+			const result = await provider.history('BTC', { range: '1mo', interval: '1d' })
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				'https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=30',
 			)
-			await expect(provider.history('BTC', { range: '1mo', interval: '1d' })).rejects.toThrow(
-				'Binance klines API not yet implemented',
+			expect(result.bars).toHaveLength(3)
+			expect(result.bars[0]).toEqual({
+				date: '2024-01-14',
+				open: 87000,
+				high: 87800,
+				low: 86500,
+				close: 87500,
+				volume: 3200,
+			})
+			expect(result.bars[2]).toEqual({
+				date: '2024-01-16',
+				open: 88000,
+				high: 89500,
+				low: 87800,
+				close: 88755,
+				volume: 5770.94,
+			})
+		})
+
+		it('maps interval 1wk to 1w', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve([]),
+			})
+
+			await provider.history('BTC', { interval: '1wk', range: '1mo' })
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				expect.stringContaining('interval=1w'),
 			)
+		})
+
+		it('maps interval 1mo to 1M', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve([]),
+			})
+
+			await provider.history('BTC', { interval: '1mo', range: '1mo' })
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				expect.stringContaining('interval=1M'),
+			)
+		})
+
+		it('maps range to correct limit', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve([]),
+			})
+
+			await provider.history('BTC', { range: '3mo', interval: '1d' })
+
+			expect(mockFetch).toHaveBeenCalledWith(
+				expect.stringContaining('limit=90'),
+			)
+		})
+
+		it('throws ProviderError on HTTP error', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: false,
+				status: 400,
+				json: () => Promise.resolve({ code: -1121, msg: 'Invalid symbol.' }),
+			})
+
+			try {
+				await provider.history('INVALID', { range: '1mo', interval: '1d' })
+				expect.unreachable('Should have thrown')
+			} catch (err) {
+				expect(err).toBeInstanceOf(ProviderError)
+				expect((err as ProviderError).message).toContain('Invalid symbol')
+			}
+		})
+
+		it('throws ProviderError with retryable=true on fetch failure', async () => {
+			mockFetch.mockRejectedValueOnce(new Error('network error'))
+
+			try {
+				await provider.history('BTC', { range: '1mo', interval: '1d' })
+				expect.unreachable('Should have thrown')
+			} catch (err) {
+				expect(err).toBeInstanceOf(ProviderError)
+				expect((err as ProviderError).retryable).toBe(true)
+			}
+		})
+
+		it('returns correct HistoryResult shape', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve(binanceKlines),
+			})
+
+			const result = await provider.history('BTC', { range: '1mo', interval: '1d' })
+
+			expect(result).toEqual({
+				symbol: 'BTC',
+				market: 'crypto',
+				provider: 'binance',
+				interval: '1d',
+				bars: expect.arrayContaining([
+					expect.objectContaining({
+						date: expect.any(String),
+						open: expect.any(Number),
+						high: expect.any(Number),
+						low: expect.any(Number),
+						close: expect.any(Number),
+						volume: expect.any(Number),
+					}),
+				]),
+			})
+		})
+	})
+
+	describe('symbol normalization (resolver path)', () => {
+		it('quote accepts BTCUSDT from resolver without doubling suffix', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve(btcData),
+			})
+
+			const result = await provider.quote('BTCUSDT')
+
+			expect(mockFetch).toHaveBeenCalledWith('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT')
+			expect(result.symbol).toBe('BTC')
+			expect(result.canonical).toBe('crypto:BINANCE:BTC')
+		})
+
+		it('history accepts BTCUSDT from resolver without doubling suffix', async () => {
+			mockFetch.mockResolvedValueOnce({
+				ok: true,
+				status: 200,
+				json: () => Promise.resolve([
+					[1705219200000, '87000.00', '87800.00', '86500.00', '87500.00', '3200.00', 1705305599999],
+				]),
+			})
+
+			const result = await provider.history('BTCUSDT', { range: '1mo', interval: '1d' })
+
+			expect(mockFetch).toHaveBeenCalledWith('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=30')
+			expect(result.symbol).toBe('BTC')
 		})
 	})
 })
